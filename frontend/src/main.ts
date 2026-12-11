@@ -1,7 +1,7 @@
 import './styles.css'
 import { api, type ModelInfo, type Run } from './api'
 import { MaterialsPanel } from './materials'
-import { SpeckleScene, VIEW_MODES } from './speckle'
+import { SpeckleScene, UnreadableVersionError, VIEW_MODES } from './speckle'
 
 const PRESETS: Record<string, string> = {
   'Photoreal daylight':
@@ -134,10 +134,13 @@ async function loadModel() {
     materials.onModelLoaded()
     syncSection()
   } catch (err) {
-    msg.textContent = `Could not load the model: ${(err as Error).message}. ` +
-      'Is the project public (or the token valid for it)? Versions sent by the newest ' +
-      'connectors are stored as bundles, which this WebGL viewer cannot read: pin an older ' +
-      'version with …/models/<model>@<version>.'
+    msg.textContent =
+      err instanceof UnreadableVersionError
+        ? `Could not load the model: ${err.message}. The Speckle WebGL viewer reads only ` +
+          'object-based versions. If the model has an older object-based version, pin it with ' +
+          '…/models/<model>@<version>; otherwise this viewer cannot show it.'
+        : `Could not load the model: ${(err as Error).message}. ` +
+          'Is the project public, or the token valid for it?'
   }
 }
 

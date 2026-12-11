@@ -101,10 +101,20 @@ Paste a Speckle model URL, `https://app.speckle.systems/projects/<project>/model
 Public projects need no token. For a private model, paste a personal access token; it stays in
 your browser's session storage and goes only to the Speckle server, never to this backend.
 
-The WebGL viewer reads object-based versions. Versions from the newest connectors are stored as
-bundles, which it cannot read, so pin an older version with `…/models/<model>@<version>`. The
-example in `frontend/.env.example` is Speckle's public *hillside house* demo model, pinned this
-way.
+**Which versions load.** The WebGL viewer (`@speckle/viewer` 2.31.14, the latest on npm) reads
+a version's object tree, which it downloads through the id in the version's `referencedObject`.
+
+- **Object-based versions load.** Speckle's GraphQL API reports `schemaVersion: null` for them,
+  and `referencedObject` holds an object id.
+- **Bundle versions do not load.** Speckle's newer storage format reports `schemaVersion: 3`, and
+  `referencedObject` is `null` or a `bundle.<project>.<model>.<version>` reference. The objects
+  endpoints have no tree to serve for them. The data is served through the server's `/v2`
+  artifacts route, which only Speckle's WebGPU viewer reads.
+
+Bundle versions are not only new uploads: an older version can be converted to a bundle on the
+server. The app detects such a version and says so. If the model still has an older
+object-based version, pin it with `…/models/<model>@<version>`. The example in
+`frontend/.env.example` is Speckle's public *hillside house* demo model, pinned this way.
 
 ## Using the app
 
@@ -304,7 +314,7 @@ host.
 - The edge metric is a proxy. Added material texture (brick, cladding) lowers precision without
   any geometry changing, so read it with the overlay. A depth or normal pass from the viewer
   would be a stricter reference.
-- The viewer cannot read bundle-era Speckle versions (see *Loading a model*).
+- The WebGL viewer cannot read bundle versions (`schemaVersion: 3`); see *Loading a model*.
 - Polling could be replaced by BFL's `webhook_url` when the backend is publicly reachable.
 
 ## Keys and privacy

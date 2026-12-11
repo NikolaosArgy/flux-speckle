@@ -33,6 +33,17 @@ export interface RevitMaterial {
   objectIds: string[]
 }
 
+/**
+ * The version has no object tree for this viewer. Bundle-only versions (schemaVersion 3) carry
+ * either null or `bundle.<project>.<model>.<version>` as referencedObject; their data lives on
+ * the server's /v2 artifacts rail, which only the WebGPU viewer reads.
+ */
+export class UnreadableVersionError extends Error {
+  constructor(readonly referencedObject: string) {
+    super('this version has no object tree, which usually means Speckle stores it as a bundle')
+  }
+}
+
 export interface PickedElement {
   name: string
   /** Speckle ids of the clicked element and everything under it (its display meshes) */
@@ -156,6 +167,13 @@ export class SpeckleScene {
     onProgress?.('Resolving model…')
     const urls = await UrlHelper.getResourceUrls(modelUrl, token || undefined)
     if (!urls.length) throw new Error('No objects found at that URL')
+    const unreadable = urls.find((u) => {
+      const id = new URL(u).pathname.split('/').pop() ?? ''
+      return !id || id === 'null' || id === 'undefined' || id.startsWith('bundle.')
+    })
+    if (unreadable) {
+      throw new UnreadableVersionError(new URL(unreadable).pathname.split('/').pop() ?? '')
+    }
     for (const [i, url] of urls.entries()) {
       onProgress?.(`Loading object ${i + 1}/${urls.length}…`)
       const loader = new SpeckleLoader(this.viewer.getWorldTree(), url, token || undefined)
