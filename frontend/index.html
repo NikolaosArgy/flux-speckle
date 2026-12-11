@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FLUX × Speckle</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">FLUX <span>×</span> Speckle</div>
+      <form id="load-form" class="load-form">
+        <input id="model-url" type="url" placeholder="Speckle model URL, e.g. https://app.speckle.systems/projects/…/models/…" required />
+        <input id="token" type="password" placeholder="Token (private models only)" autocomplete="off" />
+        <button type="submit" class="btn">Load</button>
+      </form>
+      <div class="status">
+        <span id="mode-badge" class="badge">…</span>
+        <span id="credits" class="muted"></span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="stage" id="stage">
+        <div id="viewer" class="viewer"></div>
+        <div id="frame" class="frame" hidden><span id="frame-label"></span></div>
+        <div id="viewer-msg" class="viewer-msg">Paste a Speckle model URL above to start.</div>
+        <div class="viewmodes" id="viewmodes"></div>
+        <div class="aspects" id="aspects" title="Output aspect ratio: frame the building inside the box"></div>
+      </section>
+
+      <aside class="panel">
+        <nav class="tabs" role="tablist">
+          <button role="tab" data-tab="prompt" class="active">Prompt</button>
+          <button role="tab" data-tab="materials" id="tab-materials">Materials <span id="mat-badge" class="tab-badge" hidden></span></button>
+        </nav>
+
+        <div class="pane" data-pane="prompt">
+          <h2>Prompt</h2>
+          <div id="presets" class="chips"></div>
+          <textarea id="prompt" rows="5" placeholder="Describe the render you want…"></textarea>
+          <label class="check">
+            <input id="geometry-lock" type="checkbox" checked />
+            Geometry lock: add an instruction to keep camera, massing and openings unchanged
+          </label>
+
+          <h2>Models <small class="muted">tick several to compare on one capture</small></h2>
+          <div id="models" class="models"></div>
+
+          <div class="row" id="flex-row" hidden>
+            <label>Guidance <input id="guidance" type="number" min="1.5" max="10" step="0.5" value="4" /></label>
+            <label>Steps <input id="steps" type="number" min="1" max="50" value="40" /></label>
+          </div>
+          <div class="row">
+            <label>Seed <input id="seed" type="number" min="0" placeholder="random" /></label>
+            <button id="dice" type="button" class="btn ghost" title="New random seed">🎲</button>
+            <label class="check"><input id="upsample" type="checkbox" /> Prompt upsampling</label>
+          </div>
+
+          <h2>Reference images <small class="muted">style, material or mood</small></h2>
+          <label id="dropzone" class="dropzone">
+            <input id="ref-input" type="file" accept="image/*" multiple hidden />
+            Drop images or click to add
+          </label>
+          <div id="refs" class="refs"></div>
+        </div>
+
+        <div class="pane" data-pane="materials" hidden>
+          <p id="mat-unavailable" class="muted small">
+            Material mapping works with Revit models sent by the v3 Revit connector. Load one to
+            list its materials.
+          </p>
+          <section id="materials-section" hidden>
+            <h2>Materials <small class="muted">describe what each should become</small></h2>
+            <div class="row mat-tools">
+              <button id="scan" type="button" class="btn ghost">Scan visible materials</button>
+              <label class="check"><input id="preview-map" type="checkbox" /> Preview colour map</label>
+            </div>
+            <p id="mat-msg" class="muted small"></p>
+            <div id="picked" class="picked" hidden></div>
+            <div id="materials" class="materials"></div>
+            <details id="hidden-materials" class="hidden-materials" hidden>
+              <summary></summary>
+              <div class="materials"></div>
+            </details>
+          </section>
+        </div>
+
+        <footer class="panel-foot">
+          <button id="generate" class="btn primary" disabled>Capture view &amp; generate</button>
+          <p id="gen-msg" class="muted small"></p>
+        </footer>
+      </aside>
+    </main>
+
+    <section class="history">
+      <div class="history-head">
+        <h2>Runs</h2>
+        <div id="stats" class="stats"></div>
+      </div>
+      <div id="runs" class="runs"></div>
+    </section>
+
+    <dialog id="detail" class="detail"></dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

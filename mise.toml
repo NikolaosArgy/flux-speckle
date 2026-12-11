@@ -1,0 +1,33 @@
+[tools]
+node = "22"
+
+[env]
+_.python.venv = { path = "backend/.venv", create = true }
+
+[tasks.setup]
+description = "Install the backend into its venv and the frontend's packages"
+run = [
+  "python -m pip install -e './backend[dev]'",
+  "npm --prefix frontend install",
+]
+
+[tasks.backend]
+description = "FastAPI on :8000 (mock mode without BFL_API_KEY)"
+dir = "backend"
+run = "python -m uvicorn app.main:app --port 8000 --reload --reload-dir app"
+
+[tasks.frontend]
+description = "Vite dev server on :5173, proxying /api to :8000"
+run = "npm --prefix frontend run dev"
+
+[tasks.test]
+description = "Backend tests, lint, and frontend typecheck"
+run = [
+  "cd backend && python -m pytest -q && python -m ruff check . && python -m ruff format --check .",
+  "npm --prefix frontend run typecheck",
+]
+
+[tasks.rescore]
+description = "Recompute geometry metrics for every stored run"
+dir = "backend"
+run = "python -m app.rescore"
